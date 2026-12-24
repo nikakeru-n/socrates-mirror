@@ -79,7 +79,9 @@
   #eyeBtn.on .lid   { stroke: #e6cf8f; filter: drop-shadow(0 0 8px rgba(230,207,143,0.8)); }
   #eyeBtn.on .pupil { fill: #e6cf8f; }
 
-  #eyeBtn .crease { fill:none; stroke:#8a744a; stroke-width:1; stroke-linecap:round; opacity:.75; }
+  #eyeBtn .lashes { fill:none; stroke:#8a744a; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; transition:stroke .3s,filter .3s; }
+  #eyeBtn:hover .lashes { stroke:#c9ad6e; }
+  #eyeBtn.on .lashes { stroke:#e6cf8f; filter:drop-shadow(0 0 3px rgba(230,207,143,.5)); }
   #eyeBtn .eye-white { fill:#322b21; fill-opacity:.72; }
   #eyeBtn .iris { fill:url(#irisShade); stroke:#392d20; stroke-width:1.35; }
   #eyeBtn .iris-rays { fill:none; stroke:#5d492d; stroke-width:.7; opacity:.65; stroke-linecap:round; }
@@ -178,7 +180,7 @@
           <stop offset="100%" stop-color="#473824"/>
         </radialGradient>
       </defs>
-      <path class="crease" d="M9 15 Q36 -1 63 15"/>
+      <path class="lashes" d="M8.5 17.2 Q5 14.5 2.5 9.5 M15 12.9 Q11.5 9.7 10 4.8 M23 9.2 Q20.8 5.5 20.5 1.8 M31.3 7.3 Q30.2 4.4 30.2 .7 M40.7 7.3 Q41.8 4.4 41.8 .7 M49 9.2 Q51.2 5.5 51.5 1.8 M57 12.9 Q60.5 9.7 62 4.8 M63.5 17.2 Q67 14.5 69.5 9.5"/>
       <path class="eye-white" d="M3 22 Q18 7 36 7 Q54 7 69 22 Q53 37 36 37 Q19 37 3 22Z"/>
       <circle class="iris" cx="36" cy="22" r="13"/>
       <path class="iris-rays" d="M36 9V13 M42.5 10.7L40.5 14.2 M47.3 15.5L43.8 17.5 M49 22H45 M47.3 28.5L43.8 26.5 M42.5 33.3L40.5 29.8 M36 35V31 M29.5 33.3L31.5 29.8 M24.7 28.5L28.2 26.5 M23 22H27 M24.7 15.5L28.2 17.5 M29.5 10.7L31.5 14.2"/>
