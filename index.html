@@ -394,6 +394,7 @@ const AMBIENCE_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAKWJtb292AAAAbG12a
   const rand=(a,b)=>a+Math.random()*(b-a);
   const ease=t=>t*t*(3-2*t);
   const trim=n=>Math.round(n*100)/100;
+  let tracking=false, trackingTimer=null, lastBlinkAt=performance.now(), blinkSpan=rand(3000,5200);
   function lids(close) {
     const top=trim(7+15*close), bottom=trim(37-15*close);
     const up='M3 22 Q18 '+top+' 36 '+top+' Q54 '+top+' 69 22';
@@ -419,18 +420,25 @@ const AMBIENCE_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAKWJtb292AAAAbG12a
       const t=now-blinkStart;
       const close=t<105 ? ease(Math.max(0,t)/105) : 1-ease(Math.min(1,(t-105)/160));
       lids(close);
-      if(t>=265){blinkStart=null;lids(0);idle();}
+      if(t>=265){blinkStart=null;lids(0);lastBlinkAt=now;blinkSpan=rand(3000,5200);scheduleBlink();}
     }
     if(x!==tx||y!==ty||blinkStart!==null)request(); else prev=0;
   }
-  function idle() {
-    if(idleTimer!==null)clearTimeout(idleTimer);
-    if(document.hidden)return;
+  function scheduleBlink() {
+    if(idleTimer!==null){clearTimeout(idleTimer);idleTimer=null;}
+    if(document.hidden || blinkStart!==null)return;
+    // Keep the original 3–5.2s idle interval; while tracking, blink every two such intervals.
+    const target=lastBlinkAt+blinkSpan*(tracking?2:1);
     idleTimer=setTimeout(()=>{
       idleTimer=null;
-      if(lastType!=='mouse'){tx=0;ty=0;}
+      if(!tracking && lastType!=='mouse'){tx=0;ty=0;}
       blinkStart=performance.now(); request();
-    },rand(3000,5200));
+    },Math.max(0,target-performance.now()));
+  }
+  function registerTracking() {
+    if(!tracking){tracking=true;scheduleBlink();}
+    if(trackingTimer!==null)clearTimeout(trackingTimer);
+    trackingTimer=setTimeout(()=>{trackingTimer=null;tracking=false;scheduleBlink();},1000);
   }
   function track(px,py,type) {
     if(document.hidden)return;
@@ -440,8 +448,7 @@ const AMBIENCE_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAKWJtb292AAAAbG12a
     const d=Math.hypot(dx,dy), strength=1-Math.exp(-d/Math.max(36,r.width*.8));
     tx=d ? dx/d*13*strength:0; ty=d ? dy/d*8*strength:0;
     lastType=type||'mouse';
-    if(blinkStart!==null){blinkStart=null;lids(0);}
-    request();idle();
+    request();registerTracking();
   }
   function pointer(e) {track(e.clientX,e.clientY,e.pointerType||'mouse');}
   if('PointerEvent' in window){
@@ -457,10 +464,11 @@ const AMBIENCE_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAKWJtb292AAAAbG12a
     if(document.hidden){
       if(frame)cancelAnimationFrame(frame);frame=0;prev=0;
       if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;
-      blinkStart=null;lids(0);
-    }else{request();idle();}
+      if(trackingTimer!==null)clearTimeout(trackingTimer);trackingTimer=null;
+      tracking=false;blinkStart=null;lids(0);
+    }else{lastBlinkAt=performance.now();blinkSpan=rand(3000,5200);request();scheduleBlink();}
   });
-  idle();
+  scheduleBlink();
 })();
 </script>
 </body>
