@@ -78,6 +78,19 @@
   #eyeBtn:hover .pupil { fill: #c9ad6e; }
   #eyeBtn.on .lid   { stroke: #e6cf8f; filter: drop-shadow(0 0 8px rgba(230,207,143,0.8)); }
   #eyeBtn.on .pupil { fill: #e6cf8f; }
+
+  #eyeBtn .crease { fill:none; stroke:#8a744a; stroke-width:1; stroke-linecap:round; opacity:.75; }
+  #eyeBtn .eye-white { fill:#322b21; fill-opacity:.72; }
+  #eyeBtn .iris { fill:url(#irisShade); stroke:#392d20; stroke-width:1.35; }
+  #eyeBtn .iris-rays { fill:none; stroke:#5d492d; stroke-width:.7; opacity:.65; stroke-linecap:round; }
+  #eyeBtn .pupil, #eyeBtn:hover .pupil, #eyeBtn.on .pupil { fill:#14100d; }
+  #eyeBtn .eye-highlight { fill:#f7e9cb; opacity:.8; }
+  #eyeBtn .secondary { opacity:.45; }
+  #eyeBtn .lid { stroke-linecap:round; stroke-linejoin:round; }
+  #eyeBtn .lid.upper { stroke-width:2.8; }
+  #eyeBtn .lid.lower { stroke-width:1.9; }
+  #eyeBtn.on .iris { stroke:#d6bd83; filter:drop-shadow(0 0 3px rgba(230,207,143,.65)); }
+
   #eyeLabel {
     font-size: clamp(0.75rem, 1.8vw, 0.95rem); letter-spacing: 0.45em; text-indent: 0.45em;
     color: #a8946a; user-select: none;
@@ -157,9 +170,23 @@
 
 <div id="bar">
   <button id="eyeBtn" title="カメラを起動">
-    <svg viewBox="0 0 72 44" xmlns="http://www.w3.org/2000/svg">
-      <ellipse class="lid" cx="36" cy="22" rx="32" ry="17"/>
-      <circle class="pupil" cx="36" cy="22" r="9"/>
+    <svg viewBox="0 0 72 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <radialGradient id="irisShade">
+          <stop offset="0%" stop-color="#d1b576"/>
+          <stop offset="65%" stop-color="#a58d59"/>
+          <stop offset="100%" stop-color="#473824"/>
+        </radialGradient>
+      </defs>
+      <path class="crease" d="M9 15 Q36 -1 63 15"/>
+      <path class="eye-white" d="M3 22 Q18 7 36 7 Q54 7 69 22 Q53 37 36 37 Q19 37 3 22Z"/>
+      <circle class="iris" cx="36" cy="22" r="13"/>
+      <path class="iris-rays" d="M36 9V13 M42.5 10.7L40.5 14.2 M47.3 15.5L43.8 17.5 M49 22H45 M47.3 28.5L43.8 26.5 M42.5 33.3L40.5 29.8 M36 35V31 M29.5 33.3L31.5 29.8 M24.7 28.5L28.2 26.5 M23 22H27 M24.7 15.5L28.2 17.5 M29.5 10.7L31.5 14.2"/>
+      <circle class="pupil" cx="36" cy="22" r="6.1"/>
+      <circle class="eye-highlight" cx="33.4" cy="19.2" r="2.0"/>
+      <circle class="eye-highlight secondary" cx="39.6" cy="25.6" r=".9"/>
+      <path class="lid lower" d="M3 22 Q19 37 36 37 Q53 37 69 22"/>
+      <path class="lid upper" d="M3 22 Q18 7 36 7 Q54 7 69 22"/>
     </svg>
   </button>
   <div id="eyeLabel">自身を知る</div>
