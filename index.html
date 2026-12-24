@@ -136,6 +136,9 @@
   #ambienceToggle { border: 1px solid #7a6540; background: #191510; color:#c9b17b;
     border-radius: 8px; padding: 5px 8px; font: inherit; cursor: pointer; }
   #ambienceToggle[aria-pressed="false"] { color: #85817b; border-color:#534b40; }
+  #ambienceVolumeRow { display: flex; align-items: center; gap: 4px; min-height: 22px; }
+  #ambienceVolume { width: min(20vw, 104px); height: 24px; margin: 0; accent-color: #b9a06b; cursor: pointer; }
+  #ambienceVolumeValue { min-width: 2.7em; font-variant-numeric: tabular-nums; text-align: right; }
   #ambienceCredit { color: #a8946a; line-height:1.25; text-decoration: underline; text-underline-offset: 2px; }
 
 </style>
@@ -170,6 +173,7 @@
 <div id="err"></div>
 <div id="ambienceControls">
   <button id="ambienceToggle" type="button" aria-pressed="true" aria-label="環境音をオフにする">音 ON</button>
+  <div id="ambienceVolumeRow"><input id="ambienceVolume" type="range" min="0" max="100" step="1" value="30" aria-label="環境音の音量"><output id="ambienceVolumeValue" for="ambienceVolume">30%</output></div>
   <a id="ambienceCredit" href="https://pocket-se.info/" target="_blank" rel="noopener noreferrer">効果音：ポケットサウンド</a>
 </div>
 
@@ -268,6 +272,9 @@ const AMBIENCE_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAKWJtb292AAAAbG12a
  */
 (() => {
   const toggle = document.getElementById('ambienceToggle');
+  const volumeInput = document.getElementById('ambienceVolume');
+  const volumeValue = document.getElementById('ambienceVolumeValue');
+  let volume = Number(volumeInput.value) / 100;
   const AC = window.AudioContext || window.webkitAudioContext;
   let enabled = true, ctx, decoded, source = null, gain = null;
   const update = () => {
@@ -304,18 +311,30 @@ const AMBIENCE_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAKWJtb292AAAAbG12a
         s.buffer = buffer; s.loop = true; s.loopStart = 0; s.loopEnd = buffer.duration;
         s.connect(g); g.connect(ctx.destination);
         g.gain.setValueAtTime(0, ctx.currentTime);
-        g.gain.linearRampToValueAtTime(1, ctx.currentTime + .35);
+        g.gain.linearRampToValueAtTime(volume, ctx.currentTime + .35);
         source = s; gain = g;
         s.start();
       }).catch(() => {});
     } catch (_) {}
   }
+  volumeInput.addEventListener('input', () => {
+    volume = Number(volumeInput.value) / 100;
+    volumeValue.textContent = volumeInput.value + '%';
+    if (enabled) {
+      start();
+      if (gain && ctx) {
+        const param = gain.gain, t = ctx.currentTime;
+        param.cancelScheduledValues(t);
+        param.setTargetAtTime(volume, t, .04);
+      }
+    }
+  });
   toggle.addEventListener('click', () => {
     enabled = !enabled; update();
     if (enabled) start(); else stop();
   });
   const gesture = e => {
-    if (!e.target.closest('#ambienceControls')) start();
+    if (!e.target.closest('#ambienceControls') || e.target === volumeInput) start();
   };
   // iOS blocks unsolicited audible autoplay; unlock directly in the first gesture.
   document.addEventListener('pointerup', gesture, {passive: true});
