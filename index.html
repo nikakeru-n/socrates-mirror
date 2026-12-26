@@ -308,7 +308,7 @@ const AMBIENCE_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAKWJtb292AAAAbG12a
   const volumeValue = document.getElementById('ambienceVolumeValue');
   let volume = Number(volumeInput.value) / 100;
   const AC = window.AudioContext || window.webkitAudioContext;
-  let enabled = true, ctx, decoded, source = null, gain = null;
+  let enabled = true, ctx, decoded, source = null, gain = null, pageActive = true;
   const update = () => {
     toggle.textContent = enabled ? '音 ON' : '音 OFF';
     toggle.setAttribute('aria-pressed', String(enabled));
@@ -328,17 +328,26 @@ const AMBIENCE_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAKWJtb292AAAAbG12a
       old.stop(t + (immediate ? 0 : .14));
     } catch (_) {}
   }
-  function start() {
-    if (!enabled || document.hidden || !AC) return;
+  function start(fromGesture = false) {
+    if (!enabled || !pageActive || document.hidden || !AC) return;
     try {
-      if (!ctx || ctx.state === 'closed') {
+      if (ctx && (ctx.state === 'closed' || (fromGesture === true && ctx.state === 'interrupted'))) {
+        stop(true);
+        const old = ctx; ctx = null;
+        try { old.close().catch(() => {}); } catch (_) {}
+      }
+      if (!ctx) {
         ctx = new AC();
+        const current = ctx;
         const bytes = Uint8Array.from(atob(AMBIENCE_DATA), c => c.charCodeAt(0));
-        decoded = new Promise((resolve, reject) => ctx.decodeAudioData(bytes.buffer, resolve, reject));
+        decoded = new Promise((resolve, reject) => current.decodeAudioData(bytes.buffer, resolve, reject));
+        current.addEventListener('statechange', () => {
+          if (ctx === current && current.state !== 'running') stop(true);
+        });
       }
       const current = ctx;
       Promise.all([current.resume(), decoded]).then(([, buffer]) => {
-        if (!enabled || document.hidden || source || current !== ctx || ctx.state !== 'running') return;
+        if (!enabled || !pageActive || document.hidden || source || current !== ctx || ctx.state !== 'running') return;
         const s = ctx.createBufferSource(), g = ctx.createGain();
         s.buffer = buffer; s.loop = true; s.loopStart = 0; s.loopEnd = buffer.duration;
         s.connect(g); g.connect(ctx.destination);
@@ -349,11 +358,11 @@ const AMBIENCE_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAKWJtb292AAAAbG12a
       }).catch(() => {});
     } catch (_) {}
   }
-  volumeInput.addEventListener('input', () => {
+  volumeInput.addEventListener('input', event => {
     volume = Number(volumeInput.value) / 100;
     volumeValue.textContent = volumeInput.value + '%';
     if (enabled) {
-      start();
+      start(event.isTrusted === true);
       if (gain && ctx) {
         const param = gain.gain, t = ctx.currentTime;
         param.cancelScheduledValues(t);
@@ -361,21 +370,27 @@ const AMBIENCE_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAKWJtb292AAAAbG12a
       }
     }
   });
-  toggle.addEventListener('click', () => {
+  toggle.addEventListener('click', event => {
     enabled = !enabled; update();
-    if (enabled) start(); else stop();
+    if (enabled) start(event.isTrusted === true); else stop();
   });
   const gesture = e => {
-    if (!e.target.closest('#ambienceControls') || e.target === volumeInput) start();
+    if (!e.target?.closest?.('#ambienceControls') || e.target === volumeInput) start(e.isTrusted === true);
   };
+  function releaseOutput() {
+    stop(true);
+    try { if (ctx?.state === 'running') ctx.suspend().catch(() => {}); } catch (_) {}
+  }
   // iOS blocks unsolicited audible autoplay; unlock directly in the first gesture.
   document.addEventListener('pointerup', gesture, {passive: true});
+  document.addEventListener('touchend', gesture, {passive: true});
   document.addEventListener('click', gesture, {passive: true});
+  document.addEventListener('keydown', gesture);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop(true); else start();
+    if (document.hidden) releaseOutput(); else start();
   });
-  window.addEventListener('pagehide', () => stop(true));
-  window.addEventListener('pageshow', start);
+  window.addEventListener('pagehide', () => { pageActive = false; releaseOutput(); });
+  window.addEventListener('pageshow', () => { pageActive = true; start(); });
   update(); start();
 })();
 </script>
